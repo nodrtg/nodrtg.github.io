@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA relative ratings</title>
+<meta name="description" content="NBA relative offensive and defensive ratings (rORtg and rDRtg) for every team and season since 1996-97, refreshed daily from PBP Stats. Pick a season to see teams plotted on a basketball court around the league average, sort the table, rank the best teams of all seasons including the current one, or scan the full team-by-season grid.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191b);--ink:light-dark(#14211f,#eaf1ef);--soft:light-dark(#50605d,#a5b6b3);--line:light-dark(#d5dcda,#2c3a3c);--teal:#0d5560;--good:light-dark(#4fb573,#24753f);--bad:light-dark(#ea6e64,#a63630);--hot:light-dark(#0d5560,#8fd0d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4.4vw,42px)}h3{font-size:23px}p{margin:0;max-width:68ch}
+.in{max-width:1240px;margin:auto}
+section,header,footer{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+select,button{font:500 16px Barlow,"Segoe UI",sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.name{position:sticky;left:0;background:var(--bg);text-align:left;z-index:1}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:16px 0 20px}
+.note{color:var(--soft);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff;padding-block:18px clamp(22px,3vw,36px)}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-bottom:clamp(18px,3vw,34px)}
+nav b{font:700 22px "Barlow Condensed","Arial Narrow",sans-serif;margin-right:auto}
+nav a{color:#fff;min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px}
+header h1{font-size:clamp(34px,5.6vw,52px);flex:1 1 420px;max-width:24ch}
+.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between}
+.facts{display:flex;flex-wrap:wrap;gap:14px 34px}.facts div{line-height:1.25}
+.facts b{display:block;font:700 38px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+header select{background:#fff;color:#14211f;border-color:#fff}
+@media(max-width:600px){nav{flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px;gap:18px}nav a,nav b{flex:none}nav b{margin:0}.facts{gap:20px}.facts div{font-size:14px}.facts b{font-size:32px}}
+header .bar{margin:20px 0 0}header .bar span{color:#d6e8ea}
+</style>
+<header><div class="in">
+<nav><b>NBA relative ratings</b><a href="#table">Table</a><a href="#alltime">All-time best</a><a href="#grid">Every season</a><a href="#method">Method</a></nav>
+<div class="top"><h1 id="head">How every NBA team compares with its league average</h1><div class="facts" id="facts"></div></div>
+<div class="bar"><label for="season">Season</label><select id="season"></select><span id="stamp">Loading ratings…</span></div>
+</div></header>
+
+<style>
+#court{padding:0;background:#dcae72}#court svg{display:block;width:100%;max-width:1400px;margin:auto;touch-action:manipulation}
+#court text{font-family:Barlow,"Segoe UI",sans-serif}#court g[data-t]{cursor:pointer}
+#pick{background:#dcae72;color:#24170a;padding:10px max(5vw,16px) 16px;text-align:center;font-weight:500}
+</style>
+<section id="court" aria-label="Teams plotted by relative offense and defense"><svg id="map" role="img" aria-label="Scatter plot of teams on a basketball court. Right is better offense, up is better defense, and center court is the league average."></svg></section>
+<div id="pick" aria-live="polite">Center court is the league average. Green teams have a positive net rating, red teams a negative one. Tap a team for its numbers.</div>
+
+<style>
+#t th{padding:0;text-align:right;border-bottom:2px solid var(--ink)}#t th button{border:0;border-radius:0;width:100%;text-align:right;font-weight:600;padding:0 10px;white-space:nowrap}
+#t th.name button{text-align:left}#t th[aria-sort] button{color:var(--hot)}
+#t td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}#t td.name{text-align:left;font-weight:500}
+</style>
+<section id="table"><div class="in">
+<h2 id="th">The season, team by team</h2>
+<div class="scroll" style="margin-top:20px"><table id="t"><thead><tr></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+#alltime{background:light-dark(#eef2f1,#17282b)}#alltime .name{background:light-dark(#eef2f1,#17282b)}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+#h th{text-align:right;padding:8px 10px;border-bottom:2px solid var(--ink);font-weight:600}#h td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line)}
+#h td:nth-child(2),#h th:nth-child(2){text-align:left}#h td:first-child,#h th:first-child{width:52px}#h td:nth-child(n+3){width:15%}
+#h td:nth-child(2){font-weight:500;line-height:1.3}#h small{display:block;font-size:14px;font-weight:400;color:var(--soft)}#h em{font-style:normal;background:var(--teal);color:#fff;border-radius:4px;padding:1px 6px;font-size:13px;white-space:nowrap}
+#more{margin-top:18px}@media(max-width:600px){#h td,#h th{padding:7px 6px}#h td:first-child,#h th:first-child{width:36px}}
+</style>
+<section id="alltime"><div class="in">
+<h2>The best teams of all seasons</h2>
+<div class="bar"><div class="seg" id="by" role="group" aria-label="Rank teams by"><button data-k="net" aria-pressed="true">Overall</button><button data-k="ro" aria-pressed="false">Offense</button><button data-k="rd" aria-pressed="false">Defense</button></div>
+<label for="who">Franchise</label><select id="who"></select></div>
+<table id="h"><thead><tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">Net</th><th scope="col">Rel ORtg</th><th scope="col">Rel DRtg</th></tr></thead><tbody></tbody></table>
+<button id="more">Show 25 more</button>
+</div></section>
+
+<style>
+#g{font-size:14px;border-collapse:separate;border-spacing:2px}#g th{font-weight:600;white-space:nowrap;padding:4px 6px}#g td{text-align:center;padding:6px 4px;min-width:48px;border-radius:3px}
+#g td.name{font-weight:500;white-space:nowrap;border-radius:0;padding-right:10px;text-align:left}
+
+@media(max-width:600px){#g td.name,#g th.name{max-width:34vw;white-space:normal;font-size:13px;line-height:1.2}#t td.name{max-width:40vw}}
+</style>
+<section id="grid"><div class="in">
+<h2>Every team, every season</h2>
+<div class="bar"><div class="seg" id="seg" role="group" aria-label="Rating shown"><button data-k="ro" aria-pressed="true">Offense</button><button data-k="rd" aria-pressed="false">Defense</button><button data-k="net" aria-pressed="false">Net</button></div><p class="note" id="gn"></p></div>
+<div class="scroll"><table id="g"><thead></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+#method{background:var(--teal);color:#fff}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px 40px}#method .two p+p{margin-top:12px}math{font-size:1.2em}.eq{margin:16px 0;overflow-x:auto;padding:4px 0}
+footer{border-top:1px solid var(--line);padding-block:22px}#method a{color:#fff}
+</style>
+<section id="method"><div class="in"><h2>How the ratings work</h2>
+<div class="two" style="margin-top:20px"><div>
+<p>A team’s rating is its points per 100 possessions. Subtracting the league’s rating for the same season shows how far above or below average the team was, so a 2004 offense and a 2024 offense can be compared fairly.</p>
+<div class="eq"><math display="block"><mtext>rORtg</mtext><mo>=</mo><mn>100</mn><mo>(</mo><mfrac><msub><mtext>Pts</mtext><mtext>team</mtext></msub><msub><mtext>Poss</mtext><mtext>team</mtext></msub></mfrac><mo>−</mo><mfrac><msub><mtext>Pts</mtext><mtext>league</mtext></msub><msub><mtext>Poss</mtext><mtext>league</mtext></msub></mfrac><mo>)</mo></math></div>
+<p>Relative defense uses points allowed and defensive possessions, so a negative number is a good defense. Net is offense minus defense.</p></div>
+<div><p>Possessions are counted from play-by-play by <a href="https://www.pbpstats.com">PBP Stats</a>. Its records start in 1996-97. Regular season only.</p>
+<p>From 1996-97 to 1999-00 the source is missing some games, so those ratings are less certain. The Games column shows how many are counted.</p>
+<p>Relocated and renamed teams follow the league’s official franchise history: Seattle sits with Oklahoma City, New Jersey with Brooklyn, Vancouver with Memphis, and the original Hornets with Charlotte.</p></div></div>
+</div></section>
+<footer><div class="in note">Data from PBP Stats. Not affiliated with the NBA or PBP Stats. <span id="foot"></span></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CUR={ATL:'Atlanta Hawks',BOS:'Boston Celtics',BKN:'Brooklyn Nets',CHA:'Charlotte Hornets',CHI:'Chicago Bulls',CLE:'Cleveland Cavaliers',DAL:'Dallas Mavericks',DEN:'Denver Nuggets',DET:'Detroit Pistons',GSW:'Golden State Warriors',HOU:'Houston Rockets',IND:'Indiana Pacers',LAC:'Los Angeles Clippers',LAL:'Los Angeles Lakers',MEM:'Memphis Grizzlies',MIA:'Miami Heat',MIL:'Milwaukee Bucks',MIN:'Minnesota Timberwolves',NOP:'New Orleans Pelicans',NYK:'New York Knicks',OKC:'Oklahoma City Thunder',ORL:'Orlando Magic',PHI:'Philadelphia 76ers',PHX:'Phoenix Suns',POR:'Portland Trail Blazers',SAC:'Sacramento Kings',SAS:'San Antonio Spurs',TOR:'Toronto Raptors',UTA:'Utah Jazz',WAS:'Washington Wizards'};
+const OLD={NJN:['New Jersey Nets','BKN'],CHH:['Charlotte Hornets','CHA'],NOH:['New Orleans Hornets','NOP'],NOK:['New Orleans/Oklahoma City Hornets','NOP'],VAN:['Vancouver Grizzlies','MEM'],SEA:['Seattle SuperSonics','OKC']};
+const nm=(t,s)=>OLD[t]?OLD[t][0]:t=='CHA'&&s<'2014-15'?'Charlotte Bobcats':t=='WAS'&&s<'1997-98'?'Washington Bullets':CUR[t]||t;
+const nick=n=>/Trail Blazers$/.test(n)?'Trail Blazers':n.split(' ').pop();
+const f1=v=>(Math.round(v*10)/10).toFixed(1).replace(/^-0\.0$/,'0.0'),sg=v=>{const x=f1(v);return x[0]=='-'?'−'+x.slice(1):+x?'+'+x:x};
+const heat=(v,flip)=>{const q=flip?-v:v;return `background:color-mix(in srgb,var(--${q>0?'good':'bad'}) ${Math.round(Math.min(Math.abs(q)/8,1)*90)}%,var(--bg))`};
+let R=[],S=[],cur={},season='',team='',key='net',dir=-1,gk='ro',by='net',who='',show=25;
+const tone=r=>r.net>=0?'#1b6e3c':'#b3261e';
+const of=s=>R.filter(r=>r.s==s);
+
+function build(h,c){
+  cur=c;R=h.filter(r=>r.s!=c.season).concat(c.teams).map(r=>({s:String(r.s),t:String(r.t),g:+r.g,op:+r.op,dp:+r.dp,p:+r.p,o:+r.o}));
+  S=[...new Set(R.map(r=>r.s))].sort().reverse();
+  for(const s of S){const a=of(s),z=k=>a.reduce((x,r)=>x+r[k],0),lo=100*z('p')/z('op'),ld=100*z('o')/z('dp');
+    for(const r of a){r.or=100*r.p/r.op;r.dr=100*r.o/r.dp;r.ro=r.or-lo;r.rd=r.dr-ld;r.net=r.ro-r.rd;r.n=nm(r.t,s);r.f=OLD[r.t]?OLD[r.t][1]:r.t}}
+  season=S[0];
+  $('season').innerHTML=S.map(s=>`<option>${esc(s)}</option>`).join('');
+  $('who').innerHTML='<option value="">All teams</option>'+Object.entries(CUR).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+}
+const live=()=>season==cur.season&&of(season).some(r=>r.g<82);
+function head(){
+  const a=of(season),by=(k,d)=>[...a].sort((x,y)=>d*(x[k]-y[k]))[0],o=by('ro',-1),d=by('rd',1),n=by('net',-1),v=live()?'have':'had';
+  $('head').textContent=o==d?`The ${nick(o.n)} ${v} the best offense and the best defense`:`The ${nick(o.n)} ${v} the best offense, the ${nick(d.n)} the best defense`;
+  $('facts').innerHTML=[['Offense',o,o.ro],['Defense',d,d.rd],['Net',n,n.net]].map(([l,r,x])=>`<div><b>${sg(x)}</b>${l}, ${esc(nick(r.n))}</div>`).join('');
+  const u=new Date(cur.updated),when=u.toLocaleString('en-US',{dateStyle:'long',timeStyle:'short',timeZone:'America/Los_Angeles'})+' Pacific',old=Date.now()-u>60*36e5;
+  $('stamp').textContent=`${a.reduce((x,r)=>x+r.g,0)/2} games counted. `+(season==cur.season?`Updated ${when}.`+(old?' A daily update may have been missed.':''):'');
+  $('foot').textContent=`Last updated ${when}.`;
+}
+function court(){
+  const el=$('map'),w=el.clientWidth;if(!w||!R.length)return;const h=Math.round(Math.max(470,Math.min(640,w*.56))),a=of(season);
+  const m=22,M=Math.max(...a.flatMap(r=>[Math.abs(r.ro),Math.abs(r.rd)]))*1.1,cx=w/2,cy=h/2,kx=(w/2-m-24)/M,ky=(h/2-m-20)/M,X=v=>cx+v*kx,Y=v=>cy+v*ky;
+  el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.style.height=h+'px';
+  let s='';for(let i=0,y=0;y<h;i++,y+=13)s+=`<rect y="${y}" width="${w}" height="13" fill="${['#e6bd83','#e2b679','#e9c28b','#dfb274'][i*7%4]}"/>`;
+  const kw=Math.min(w*.15,190),kh=h*.3,L='fill="none" stroke="#fff" stroke-width="3"';
+  for(const q of[0,1]){const t=q?`transform="translate(${w} 0) scale(-1 1)"`:'';s+=`<g ${t} opacity=".75"><rect x="${m}" y="${cy-kh/2}" width="${kw}" height="${kh}" fill="#0d5560" fill-opacity=".28" stroke="#fff" stroke-width="3"/><path d="M${m+kw} ${cy-kh/2.7}a${kh/2.7} ${kh/2.7} 0 0 1 0 ${kh/1.35}" ${L}/></g>`}
+  s+=`<rect x="${m}" y="${m}" width="${w-2*m}" height="${h-2*m}" ${L}/><path d="M${cx} ${m}V${h-m}" ${L}/><circle cx="${cx}" cy="${cy}" r="${Math.min(w,h)*.11}" ${L}/><path d="M${m} ${cy}H${w-m}" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 6"/>`;
+  const T=(x,y,t,n,e='')=>`<text x="${x}" y="${y}" text-anchor="${n}" font-size="14" font-weight="600" fill="#3b2710" ${e}>${t}</text>`,sm=w<560;
+  s+=T(m+10,m+20,sm?'Defense only':'Good defense only','start')+T(w-m-10,m+20,'Good at both','end')+T(m+10,h-m-10,'Below average at both','start')+T(w-m-10,h-m-10,sm?'Offense only':'Good offense only','end');
+  if(sm)s=s.replace('Below average at both','Neither');
+  for(const v of[-8,-4,4,8])if(Math.abs(v)<M){s+=T(X(v),cy+17,sg(v),'middle','opacity=".8"')+T(cx+7,Y(v)+5,sg(v),'start','opacity=".8"')}
+  const bw=38,bh=20,P=a.map(r=>({r,x:X(r.ro),y:Y(r.rd)})).map(p=>({...p,a:p.x,b:p.y-17}));
+  for(let i=0;i<260;i++){for(const p of P){p.a+=(p.x-p.a)*.02;p.b+=(p.y-17-p.b)*.02}
+    for(const p of P)for(const q of P){if(p!=q){const dx=q.a-p.a,dy=q.b-p.b,ox=bw+2-Math.abs(dx),oy=bh+2-Math.abs(dy);if(ox>0&&oy>0){if(ox<oy*1.3){const k=ox/2*(dx<0?-1:1);p.a-=k;q.a+=k}else{const k=oy/2*(dy<0?-1:1);p.b-=k;q.b+=k}}}
+      const ex=p.a-q.x,ey=p.b-q.y-(p==q?.01:0),ux=bw/2+5-Math.abs(ex),uy=bh/2+5-Math.abs(ey);if(ux>0&&uy>0){if(ux<uy)p.a+=ux*.5*(ex<0?-1:1);else p.b+=uy*.5*(ey<0?-1:1)}}
+    for(const p of P){p.a=Math.max(m+bw/2+2,Math.min(w-m-bw/2-2,p.a));p.b=Math.max(m+36,Math.min(h-m-36,p.b))}}
+  s+=P.map(p=>`<path d="M${p.x} ${p.y}L${p.a} ${p.b}" stroke="#24170a" stroke-width="1.2"/><circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${tone(p.r)}" stroke="#fff" stroke-width="1.5"/>`).join('');
+  s+=P.map(p=>`<g data-t="${esc(p.r.t)}"><title>${esc(p.r.n)}</title><rect x="${p.a-22}" y="${p.b-16}" width="44" height="32" fill="transparent"/><rect x="${p.a-bw/2}" y="${p.b-bh/2}" width="${bw}" height="${bh}" rx="4" fill="${tone(p.r)}" ${p.r.t==team?'stroke="#14211f" stroke-width="3"':''}/><text x="${p.a}" y="${p.b+5}" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">${esc(p.r.t)}</text></g>`).join('');
+  el.innerHTML=s;
+  const r=a.find(r=>r.t==team);$('pick').textContent=r?`${r.n}, ${season}: offense ${sg(r.ro)}, defense ${sg(r.rd)}, net ${sg(r.net)}`:'Center court is the league average. Green teams have a positive net rating, red teams a negative one. Tap a team for its numbers.';
+}
+const C=[['n','Team'],['ro','Rel ORtg'],['rd','Rel DRtg'],['net','Net'],['or','ORtg'],['dr','DRtg'],['g','Games']];
+function table(){
+  const a=[...of(season)].sort((x,y)=>dir*(key=='n'?x.n.localeCompare(y.n):x[key]-y[key]));
+  $('th').textContent=`${season}, team by team`;
+  $('t').tHead.rows[0].innerHTML=C.map(([k,l])=>`<th scope="col" class="${k=='n'?'name':''}" ${k==key?`aria-sort="${dir>0?'ascending':'descending'}"`:''}><button data-k="${k}">${l}${k==key?(dir>0?' ↑':' ↓'):''}</button></th>`).join('');
+  $('t').tBodies[0].innerHTML=a.map(r=>`<tr><td class="name">${esc(r.n)}</td><td style="${heat(r.ro)}">${sg(r.ro)}</td><td style="${heat(r.rd,1)}">${sg(r.rd)}</td><td style="${heat(r.net*.6)}">${sg(r.net)}</td><td>${f1(r.or)}</td><td>${f1(r.dr)}</td><td>${r.g}</td></tr>`).join('');
+}
+function alltime(){
+  const d=by=='rd'?1:-1,A=[...R].sort((x,y)=>d*(x[by]-y[by])),L=A.map((r,i)=>({r,i:i+1})).filter(q=>!who||q.r.f==who),on=cur.teams.some(t=>+t.g<82);
+  $('h').tBodies[0].innerHTML=L.slice(0,show).map(({r,i})=>`<tr><td>${i}</td><td>${esc(r.n)}<small>${esc(r.s)}, ${r.g} games ${r.s==cur.season&&on?'<em>In progress</em>':''}</small></td><td style="${heat(r.net*.6)}">${sg(r.net)}</td><td style="${heat(r.ro)}">${sg(r.ro)}</td><td style="${heat(r.rd,1)}">${sg(r.rd)}</td></tr>`).join('');
+  $('more').hidden=L.length<=show;
+}
+function grid(){
+  const fl=gk=='rd',M=new Map(R.map(r=>[r.f+r.s,r]));
+  $('gn').textContent=fl?'Relative DRtg. Negative is better. Green is better than average, red is worse.':(gk=='ro'?'Relative ORtg.':'Offense minus defense.')+' Positive is better. Green is better than average, red is worse.';
+  $('g').tHead.innerHTML='<tr><th class="name" scope="col">Franchise</th>'+S.map(s=>`<th scope="col">${esc(s)}</th>`).join('')+'</tr>';
+  $('g').tBodies[0].innerHTML=Object.entries(CUR).map(([k,n])=>`<tr><td class="name">${n}</td>`+S.map(s=>{const r=M.get(k+s);return r?`<td style="${heat(gk=='net'?r.net*.6:r[gk],fl)}" title="${esc(r.n)} ${s}">${sg(r[gk])}</td>`:'<td></td>'}).join('')+'</tr>').join('');
+}
+function all(){head();court();table()}
+$('season').addEventListener('change',e=>{season=e.target.value;if(!of(season).some(r=>r.t==team))team='';all()});
+$('who').addEventListener('change',e=>{who=e.target.value;show=25;alltime()});
+$('more').addEventListener('click',()=>{show+=25;alltime()});
+$('by').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;by=b.dataset.k;show=25;for(const x of $('by').children)x.setAttribute('aria-pressed',x==b);alltime()});
+$('map').addEventListener('click',e=>{const g=e.target.closest('[data-t]');team=g&&g.dataset.t!=team?g.dataset.t:'';court()});
+$('t').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;dir=k==key?-dir:k=='rd'||k=='dr'||k=='n'?1:-1;key=k;table()});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gk=b.dataset.k;for(const x of $('seg').children)x.setAttribute('aria-pressed',x==b);grid()});
+const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+Promise.all([get('data/history.json'),get('data/current.json')]).then(([h,c])=>{build(h,c);all();alltime();grid();
+  const ro=new ResizeObserver(()=>court());ro.observe(document.body)}).catch(()=>{$('stamp').textContent='The ratings did not load. Reload the page to try again.'});
+}
+</script>
+</body>
+</html>
